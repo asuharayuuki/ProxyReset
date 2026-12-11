@@ -37,6 +37,23 @@ The app checks for root (`su` granting uid 0) when it starts; **Settings → Roo
 
 The start, stop and state commands and the process name are set under **Settings → Xray**. The defaults match Honoka (`/data/local/tmp/xray/xray run -c /data/local/tmp/xray/config.json`, process `xray`).
 
+## Quick Settings tile
+
+The **Xray** tile does the same as the power switch: with root it toggles Xray and the proxy; without root a tap only resets `http_proxy`.
+
+| Subtitle | Meaning | Tile |
+| --- | --- | --- |
+| On | Xray running, proxy set (or the state command exits with 0) | lit |
+| Off | Xray stopped, proxy off | dim |
+| Error (01) | Xray exited, proxy still set (a tap turns it on again) | dim |
+| Error (10) | Xray running, proxy off (a tap turns it on again) | dim |
+| Error | The last tap failed and Xray is not running | dim |
+| Permission denied | No root: a tap only resets the proxy | lit while a proxy is set |
+| Permission required | No root and no `WRITE_SECURE_SETTINGS` | dim |
+| Applying… | A tap is being carried out | unchanged |
+
+The tile never runs in the background. It is an *active* tile, so Android binds it only when it is tapped or when the app asks it to re-render after the app has seen the state change; opening the Quick Settings panel alone does nothing. It runs in its own `:tile` process, which exits once Android has unbound the tile and no tap is still being carried out. Because nothing polls, a change made elsewhere (for example the boot reset, or `adb`) shows on the tile only after the next tap or the next time the app is opened. A tap always checks the real state first.
+
 ## Boot reset
 
 **Settings → Boot → Reset proxy on boot** (on by default) clears `http_proxy` once per real device boot. It is independent of root and of the switch, and uses `WRITE_SECURE_SETTINGS`. The setting is kept in device-protected storage so it is readable at `LOCKED_BOOT_COMPLETED`.

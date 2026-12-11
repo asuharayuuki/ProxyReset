@@ -139,7 +139,8 @@ class MainActivity : ComponentActivity() {
                 val manager = getSystemService(ActivityManager::class.java)
                 if (manager.appTasks.none { (it.taskInfo?.numActivities ?: 0) > 0 }) {
                     manager.runningAppProcesses.orEmpty()
-                        .filter { it.uid == Process.myUid() && it.pid != Process.myPid() }
+                        // The tile's process ends itself when it is done; it may be mid-toggle.
+                        .filter { it.uid == Process.myUid() && it.pid != Process.myPid() && it.processName?.endsWith(":tile") != true }
                         .forEach { Process.killProcess(it.pid) }
                     Process.killProcess(Process.myPid())
                 }
@@ -151,13 +152,12 @@ class MainActivity : ComponentActivity() {
         hasPermission = proxies.hasPermission()
         val current = proxies.current()
         if (root != true) isConnected = current != null
-        targetProxy = current?.toString()
-            ?: ProxyEndpoint.parse(prefs.getString("target_proxy", "") ?: "")?.toString()
-            ?: "127.0.0.1:2080"
+        targetProxy = ProxyEndpoint.target(current, prefs.getString("target_proxy", null))
         if (current != null && prefs.getString("target_proxy", null) != targetProxy) {
             prefs.edit().putString("target_proxy", targetProxy).commit()
         }
         if (root == true) refreshXray()
+        if (root == false) XrayTileState.publish(this, TileStatus.withoutRoot(hasPermission, current != null))
     }
 
     /** Root mode: connected means Xray is up with the proxy set (or the custom state command says so). */
@@ -175,6 +175,7 @@ class MainActivity : ComponentActivity() {
                 }
                 xrayState = state
                 isConnected = state == XrayState.ON
+                XrayTileState.publish(this, TileStatus.of(state))
             }
         }
     }
@@ -198,20 +199,15 @@ class MainActivity : ComponentActivity() {
 
     /** Like Honoka's Xray switch: connected -> turn off; anything else (off, exited, half set) -> turn on. */
     private fun toggleXray() {
-        val endpoint = ProxyEndpoint.parse(targetProxy)
+        val target = targetProxy
         busy = true
         worker.execute {
-            val state = xray.status(endpoint?.toString() ?: targetProxy)
-            val result = when {
-                state == null -> Result.failure(IllegalStateException("Root unavailable"))
-                state == XrayState.ON -> xray.turnOff()
-                endpoint == null -> Result.failure(IllegalArgumentException("Enter a valid host:port (port 1–65535)"))
-                else -> xray.turnOn(endpoint)
-            }
+            val toggle = xray.toggle(target)
+            val state = toggle.before
             uiHandler.post {
                 if (isDestroyed) return@post
                 busy = false
-                result.exceptionOrNull()?.let { Toast.makeText(this, it.message ?: "Failed", Toast.LENGTH_LONG).show() }
+                toggle.result.exceptionOrNull()?.let { Toast.makeText(this, it.message ?: "Failed", Toast.LENGTH_LONG).show() }
                 if (state == null) root = false
                 refreshState()
             }

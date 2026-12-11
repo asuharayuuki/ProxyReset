@@ -7,6 +7,12 @@ data class ProxyEndpoint(val host: String, val port: Int) {
     override fun toString(): String = "$host:$port"
 
     companion object {
+        const val DEFAULT = "127.0.0.1:2080"
+
+        /** The switch's target: the proxy in use, else the saved address, else the default. */
+        fun target(current: ProxyEndpoint?, saved: String?): String =
+            current?.toString() ?: parse(saved.orEmpty())?.toString() ?: DEFAULT
+
         private val hostLabel = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 
         fun parse(value: String): ProxyEndpoint? {

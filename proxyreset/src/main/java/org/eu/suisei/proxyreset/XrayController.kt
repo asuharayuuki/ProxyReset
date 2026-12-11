@@ -31,6 +31,22 @@ class XrayController(context: Context, private val proxies: ProxyRepository) {
         return XrayScripts.parseStatus(r.stdout, target)
     }
 
+    /** [before] is null when su did not answer; then nothing was run. */
+    class Toggle(val before: XrayState?, val result: Result<Unit>)
+
+    /** Like Honoka's Xray switch: connected -> turn off; anything else (off, exited, half set) -> turn on. */
+    fun toggle(target: String): Toggle {
+        val endpoint = ProxyEndpoint.parse(target)
+        val state = status(endpoint?.toString() ?: target)
+        val result = when {
+            state == null -> Result.failure(IllegalStateException("Root unavailable"))
+            state == XrayState.ON -> turnOff()
+            endpoint == null -> Result.failure(IllegalArgumentException("Enter a valid host:port (port 1–65535)"))
+            else -> turnOn(endpoint)
+        }
+        return Toggle(state, result)
+    }
+
     fun turnOn(endpoint: ProxyEndpoint): Result<Unit> =
         run(XrayScripts.on(config(), endpoint.toString())).mapCatching { proxies.awaitApplied(endpoint).getOrThrow() }
 
