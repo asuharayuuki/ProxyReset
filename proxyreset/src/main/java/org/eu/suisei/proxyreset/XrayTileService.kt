@@ -34,10 +34,8 @@ class XrayTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
         listening = true
-        if (busy.get()) {
-            render(null, applying = true)
-            return
-        }
+        // While a tap is carried out the tile keeps what it showed.
+        if (busy.get()) return
         val fresh = XrayTileState.read(this, XrayTileState.FRESH_MS)
         if (fresh != null) render(fresh) else work(flip = false)
     }
@@ -66,7 +64,6 @@ class XrayTileService : TileService() {
             busy.get() -> return
             else -> work(flip = true)
         }
-        render(null, applying = true)
     }
 
     /** Toggles, or only reads the status, on the worker thread. Main thread only. */
@@ -75,7 +72,7 @@ class XrayTileService : TileService() {
         flipping = flip
         val app = applicationContext
         worker.execute {
-            val status = runCatching { if (flip) flip(app) else query(app) }.getOrDefault(TileStatus.FAILED)
+            val status = runCatching { if (flip) flip(app) else query(app) }.getOrDefault(TileStatus.ERROR)
             XrayTileState.write(app, status)
             main.post {
                 busy.set(false)
@@ -95,20 +92,17 @@ class XrayTileService : TileService() {
         }
     }
 
-    private fun render(status: TileStatus?, applying: Boolean = false) {
+    private fun render(status: TileStatus) {
         val tile = qsTile ?: return
         tile.icon = Icon.createWithResource(this, R.drawable.ic_xray)
-        tile.label = getString(R.string.xray_tile_label)
-        if (status != null) tile.state = if (status.active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        val text = if (applying) APPLYING else status?.subtitle
-        tile.subtitle = text
-        tile.stateDescription = text
+        tile.label = getString(R.string.tile_label)
+        tile.state = if (status.active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.subtitle = status.subtitle
+        tile.stateDescription = status.subtitle
         tile.updateTile()
     }
 
     companion object {
-        private const val APPLYING = "Applying…"
-
         // Touched on the main thread only, except busy, which exitWhenIdle also reads there.
         private val busy = AtomicBoolean(false)
         private var flipping = false
@@ -138,12 +132,12 @@ class XrayTileService : TileService() {
             val target = target(context, proxies.current())
             val toggle = xray.toggle(target)
             if (toggle.before == null) {
-                if (!proxies.hasPermission()) return TileStatus.NO_PERMISSION
-                return if (proxies.setAndVerify(null).isSuccess) TileStatus.NO_ROOT else TileStatus.FAILED
+                if (!proxies.hasPermission()) return TileStatus.ERROR
+                return if (proxies.setAndVerify(null).isSuccess) TileStatus.OFF else TileStatus.ERROR
             }
-            val after = xray.status(target) ?: return TileStatus.FAILED
+            val after = xray.status(target) ?: return TileStatus.ERROR
             // A failed command only matters if it did not leave Xray running (as in Honoka).
-            return if (toggle.result.isFailure && after != XrayState.ON) TileStatus.FAILED else TileStatus.of(after)
+            return if (toggle.result.isFailure && after != XrayState.ON) TileStatus.ERROR else TileStatus.of(after)
         }
 
         /** Ends the `:tile` process once the system has unbound the tile and no work is left. */

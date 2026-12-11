@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Anywhere</string>
-    <string name="xray_tile_label" translatable="false">Xray</string>
+    <string name="tile_label" translatable="false">Proxy</string>
 </resources>

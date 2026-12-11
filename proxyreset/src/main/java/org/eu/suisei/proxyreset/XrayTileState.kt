@@ -7,32 +7,25 @@ import android.service.quicksettings.TileService
 import android.util.AtomicFile
 import java.io.File
 
-/** What the Quick Settings tile shows: its subtitle and whether it is lit. */
+/** The only three things the Quick Settings tile shows: its subtitle and whether it is lit. */
 enum class TileStatus(val subtitle: String, val active: Boolean) {
     ON("On", true),
     OFF("Off", false),
-    /** Xray exited, proxy still set. */
-    ERROR_01("Error (01)", false),
-    /** Xray running, proxy off. */
-    ERROR_10("Error (10)", false),
-    /** The last tap failed and Xray is not running. */
-    FAILED("Error", false),
-    NO_ROOT_PROXY_SET("Permission denied", true),
-    NO_ROOT("Permission denied", false),
-    NO_PERMISSION("Permission required", false);
+    /** Half set (Xray exited or proxy off), a failed tap, or no way to act. */
+    ERROR("Error", false);
 
     companion object {
         fun of(state: XrayState): TileStatus = when (state) {
             XrayState.ON -> ON
             XrayState.OFF -> OFF
-            XrayState.EXITED -> ERROR_01
-            XrayState.PROXY_OFF -> ERROR_10
+            XrayState.EXITED, XrayState.PROXY_OFF -> ERROR
         }
 
+        /** No root: On while a proxy is set (a tap resets it); Error without WRITE_SECURE_SETTINGS. */
         fun withoutRoot(hasPermission: Boolean, proxySet: Boolean): TileStatus = when {
-            !hasPermission -> NO_PERMISSION
-            proxySet -> NO_ROOT_PROXY_SET
-            else -> NO_ROOT
+            !hasPermission -> ERROR
+            proxySet -> ON
+            else -> OFF
         }
     }
 }
