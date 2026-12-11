@@ -21,9 +21,11 @@ class BootResetReceiver : BroadcastReceiver() {
                     // Only the package field distinguishes catch-up broadcasts from real boot.
                     intent.`package` != null,
                     bootCount,
-                    prefs.getInt("handled_boot_count", -1)
+                    prefs.getInt("handled_boot_count", -1),
+                    // The switch in Settings; independent of root and of the Xray switch.
+                    BootResetSettings.isEnabled(context)
                 )) {
-                Log.i(TAG, "Skipping ${intent.action}: package=${intent.`package`}, boot=$bootCount, handled=${prefs.getInt("handled_boot_count", -1)}")
+                Log.i(TAG, "Skipping ${intent.action}: package=${intent.`package`}, boot=$bootCount, handled=${prefs.getInt("handled_boot_count", -1)}, enabled=${BootResetSettings.isEnabled(context)}")
                 return
             }
             ProxyRepository(context).setAndVerify(null).onSuccess {

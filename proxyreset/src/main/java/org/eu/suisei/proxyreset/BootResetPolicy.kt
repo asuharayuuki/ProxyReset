@@ -6,8 +6,9 @@ internal object BootResetPolicy {
         action: String?,
         targeted: Boolean,
         bootCount: Int,
-        handledBootCount: Int
-    ): Boolean = !targeted &&
+        handledBootCount: Int,
+        enabled: Boolean = true
+    ): Boolean = enabled && !targeted &&
         action in setOf("android.intent.action.LOCKED_BOOT_COMPLETED", "android.intent.action.BOOT_COMPLETED") &&
         bootCount >= 0 && bootCount != handledBootCount
 }

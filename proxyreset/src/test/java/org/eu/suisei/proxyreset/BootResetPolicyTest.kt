@@ -19,6 +19,12 @@ class BootResetPolicyTest {
         assertFalse(BootResetPolicy.shouldReset(boot, true, 12, 11))
     }
 
+    @Test fun turningTheSwitchOffSkipsTheReset() {
+        assertFalse(BootResetPolicy.shouldReset(lockedBoot, false, 12, 11, enabled = false))
+        assertFalse(BootResetPolicy.shouldReset(boot, false, 12, 11, enabled = false))
+        assertTrue(BootResetPolicy.shouldReset(boot, false, 12, 11, enabled = true))
+    }
+
     @Test fun unrelatedBroadcastsAndUnknownBootIdentityCannotClearProxy() {
         assertFalse(BootResetPolicy.shouldReset("dev.review.UNTRUSTED_RESET", false, 12, 11))
         assertFalse(BootResetPolicy.shouldReset(null, false, 12, 11))

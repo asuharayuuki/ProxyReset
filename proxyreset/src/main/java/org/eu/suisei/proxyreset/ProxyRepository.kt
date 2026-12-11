@@ -29,6 +29,11 @@ class ProxyRepository(private val context: Context) {
             )) {
             throw IOException("Could not save the system proxy")
         }
+        awaitApplied(endpoint).getOrThrow()
+    }
+
+    /** Waits until the system reports [endpoint] (null = no proxy) as the default proxy. */
+    fun awaitApplied(endpoint: ProxyEndpoint?): Result<Unit> = runCatching {
         val deadline = SystemClock.elapsedRealtime() + 2_000
         do {
             if (current() == endpoint) return@runCatching

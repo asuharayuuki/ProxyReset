@@ -32,6 +32,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import org.eu.suisei.proxyreset.ui.SettingsScreen
 import org.eu.suisei.proxyreset.ui.components.PowerButton
 import org.eu.suisei.proxyreset.ui.theme.*
 import java.util.concurrent.Executors
@@ -40,16 +44,36 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var prefs: SharedPreferences
     private lateinit var proxies: ProxyRepository
+    private lateinit var xray: XrayController
     private val worker = Executors.newSingleThreadExecutor()
     private val uiHandler = Handler(Looper.getMainLooper())
     private var hasPermission by mutableStateOf(false)
     private var isConnected by mutableStateOf(false)
     private var targetProxy by mutableStateOf("127.0.0.1:2080")
     private var busy by mutableStateOf(false)
+
+    /** null = not checked yet. With root the switch controls Xray; without it, it only resets the proxy. */
+    private var root by mutableStateOf<Boolean?>(null)
+    private var xrayState by mutableStateOf<XrayState?>(null)
+    private var xrayConfig by mutableStateOf(XrayConfig())
+    private var bootReset by mutableStateOf(true)
+    private var tab by mutableStateOf(0)
+
+    /** The switch can act: as root, or (without root) with WRITE_SECURE_SETTINGS to reset the proxy. */
+    private val canControl: Boolean get() = root == true || (root == false && hasPermission)
+
     private val proxyObserver = object : ContentObserver(uiHandler) {
         override fun onChange(selfChange: Boolean) {
-            if (!busy) refreshState()
+            if (!busy) scheduleRefresh()
         }
+    }
+
+    // Several proxy settings change together; refresh once (each root status check runs su).
+    private val refreshRunnable = Runnable { refreshState() }
+
+    private fun scheduleRefresh() {
+        uiHandler.removeCallbacks(refreshRunnable)
+        uiHandler.postDelayed(refreshRunnable, 300)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,10 +82,27 @@ class MainActivity : ComponentActivity() {
 
         prefs = getSharedPreferences("anywhere_proxy_prefs", Context.MODE_PRIVATE)
         proxies = ProxyRepository(this)
+        xray = XrayController(this, proxies)
+        xrayConfig = xray.config()
+        bootReset = BootResetSettings.isEnabled(this)
 
         setContent {
             AnywhereTheme {
-                HomeScreen()
+                AppScaffold()
+            }
+        }
+        checkRoot()
+    }
+
+    /** Asks su once; the answer decides how the switch behaves. */
+    private fun checkRoot() {
+        root = null
+        worker.execute {
+            val available = RootShell.isAvailable()
+            uiHandler.post {
+                if (isDestroyed) return@post
+                root = available
+                refreshState()
             }
         }
     }
@@ -109,30 +150,78 @@ class MainActivity : ComponentActivity() {
     private fun refreshState() {
         hasPermission = proxies.hasPermission()
         val current = proxies.current()
-        isConnected = current != null
+        if (root != true) isConnected = current != null
         targetProxy = current?.toString()
             ?: ProxyEndpoint.parse(prefs.getString("target_proxy", "") ?: "")?.toString()
             ?: "127.0.0.1:2080"
         if (current != null && prefs.getString("target_proxy", null) != targetProxy) {
             prefs.edit().putString("target_proxy", targetProxy).commit()
         }
+        if (root == true) refreshXray()
+    }
+
+    /** Root mode: connected means Xray is up with the proxy set (or the custom state command says so). */
+    private fun refreshXray() {
+        val target = targetProxy
+        worker.execute {
+            val state = xray.status(target)
+            uiHandler.post {
+                if (isDestroyed || busy) return@post
+                if (state == null) {
+                    // su stopped answering: fall back to the proxy-only mode until rechecked.
+                    root = false
+                    refreshState()
+                    return@post
+                }
+                xrayState = state
+                isConnected = state == XrayState.ON
+            }
+        }
     }
 
     private fun toggleProxy() {
         if (busy) return
         refreshState()
-        if (!hasPermission) return
-        val endpoint = if (isConnected) null else ProxyEndpoint.parse(targetProxy)
-        if (!isConnected && endpoint == null) return
-        writeProxy(endpoint) { error ->
-            if (error != null) Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+        when (root) {
+            true -> toggleXray()
+            false -> {
+                // Without root the switch only puts the proxy back to the default; Xray and
+                // setting a proxy need root.
+                if (!hasPermission) return
+                writeProxy(null) { error ->
+                    Toast.makeText(this, error ?: "Proxy reset. Starting Xray needs root.", Toast.LENGTH_LONG).show()
+                }
+            }
+            null -> Unit
+        }
+    }
+
+    /** Like Honoka's Xray switch: connected -> turn off; anything else (off, exited, half set) -> turn on. */
+    private fun toggleXray() {
+        val endpoint = ProxyEndpoint.parse(targetProxy)
+        busy = true
+        worker.execute {
+            val state = xray.status(endpoint?.toString() ?: targetProxy)
+            val result = when {
+                state == null -> Result.failure(IllegalStateException("Root unavailable"))
+                state == XrayState.ON -> xray.turnOff()
+                endpoint == null -> Result.failure(IllegalArgumentException("Enter a valid host:port (port 1–65535)"))
+                else -> xray.turnOn(endpoint)
+            }
+            uiHandler.post {
+                if (isDestroyed) return@post
+                busy = false
+                result.exceptionOrNull()?.let { Toast.makeText(this, it.message ?: "Failed", Toast.LENGTH_LONG).show() }
+                if (state == null) root = false
+                refreshState()
+            }
         }
     }
 
     private fun saveProxy(input: String, onResult: (String?) -> Unit) {
         if (busy) return
         refreshState()
-        if (!hasPermission) {
+        if (!canControl) {
             onResult("Permission required")
             return
         }
@@ -141,8 +230,23 @@ class MainActivity : ComponentActivity() {
             onResult("Enter a valid host:port (port 1–65535)")
             return
         }
-        if (isConnected) {
-            writeProxy(endpoint, onResult)
+        if (root == true && isConnected) {
+            // Connected through Xray: switch the system proxy to the new address as root.
+            busy = true
+            worker.execute {
+                val result = xray.setProxy(endpoint)
+                uiHandler.post {
+                    if (isDestroyed) return@post
+                    busy = false
+                    val saved = result.isSuccess && prefs.edit().putString("target_proxy", endpoint.toString()).commit()
+                    refreshState()
+                    onResult(when {
+                        result.isFailure -> result.exceptionOrNull()?.message ?: "Could not apply the proxy"
+                        !saved -> "Could not save the proxy address"
+                        else -> null
+                    })
+                }
+            }
         } else if (prefs.edit().putString("target_proxy", endpoint.toString()).commit()) {
             targetProxy = endpoint.toString()
             onResult(null)
@@ -170,14 +274,64 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @Composable
+    private fun AppScaffold() {
+        Scaffold(
+            contentWindowInsets = WindowInsets(0),
+            bottomBar = {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        label = { Text("Home") },
+                    )
+                    NavigationBarItem(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                        label = { Text("Settings") },
+                    )
+                }
+            },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                if (tab == 0) {
+                    HomeScreen()
+                } else {
+                    SettingsScreen(
+                        root = root,
+                        hasPermission = hasPermission,
+                        config = xrayConfig,
+                        bootReset = bootReset,
+                        enabled = !busy,
+                        onRecheckRoot = ::checkRoot,
+                        onSaveConfig = { config ->
+                            if (xray.save(config)) {
+                                xrayConfig = config
+                                refreshState()
+                                true
+                            } else {
+                                false
+                            }
+                        },
+                        onBootResetChange = { on ->
+                            if (BootResetSettings.setEnabled(this@MainActivity, on)) bootReset = on
+                        },
+                    )
+                }
+            }
+        }
+    }
+
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun HomeScreen() {
         var showingSheet by remember { mutableStateOf(false) }
         var sheetInputValue by remember { mutableStateOf(targetProxy) }
         var inputError by remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(hasPermission) {
-            if (!hasPermission) showingSheet = false
+        LaunchedEffect(canControl) {
+            if (!canControl) showingSheet = false
         }
 
         val isDark = isSystemInDarkTheme()
@@ -207,7 +361,6 @@ class MainActivity : ComponentActivity() {
                 .fillMaxSize()
                 .background(Brush.linearGradient(listOf(gradientStart, gradientEnd)))
                 .statusBarsPadding()
-                .navigationBarsPadding()
         ) {
             Column(
                 modifier = Modifier
@@ -237,7 +390,7 @@ class MainActivity : ComponentActivity() {
                 // Power Button
                 PowerButton(
                     isConnected = isConnected,
-                    enabled = hasPermission && !busy,
+                    enabled = canControl && !busy,
                     onClick = ::toggleProxy
                 )
 
@@ -246,20 +399,31 @@ class MainActivity : ComponentActivity() {
                 // Status Text
                 Text(
                     text = when {
-                        !hasPermission -> "Permission required"
+                        root == null -> "Checking root…"
+                        !canControl -> "Permission required"
                         busy -> "Applying…"
                         isConnected -> "Connected"
+                        root == true && xrayState == XrayState.EXITED -> "Error (01)"
+                        root == true && xrayState == XrayState.PROXY_OFF -> "Error (10)"
                         else -> "Not Connected"
                     },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = if (isConnected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (root == false && canControl) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Permission denied",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isConnected) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
                 Spacer(modifier = Modifier.weight(1f))
 
                 // Target Proxy Selector Card
                 Card(
-                    enabled = hasPermission && !busy,
+                    enabled = canControl && !busy,
                     onClick = {
                         sheetInputValue = targetProxy
                         inputError = null
@@ -327,7 +491,7 @@ class MainActivity : ComponentActivity() {
                         OutlinedTextField(
                             value = sheetInputValue,
                             onValueChange = { sheetInputValue = it; inputError = null },
-                            enabled = hasPermission && !busy,
+                            enabled = canControl && !busy,
                             isError = inputError != null,
                             supportingText = inputError?.let { error -> { Text(error) } },
                             singleLine = true,
@@ -352,7 +516,7 @@ class MainActivity : ComponentActivity() {
                             }
 
                             Button(
-                                enabled = hasPermission && !busy,
+                                enabled = canControl && !busy,
                                 onClick = {
                                     saveProxy(sheetInputValue) { error ->
                                         inputError = error
