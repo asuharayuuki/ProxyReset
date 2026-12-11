@@ -23,11 +23,11 @@ class ProxyRepository(private val context: Context) {
 
     /** A settings write alone does not prove the proxy was applied. Run on the worker thread. */
     fun setAndVerify(endpoint: ProxyEndpoint?): Result<Unit> = runCatching {
-        if (!hasPermission()) throw SecurityException("Permission required")
+        if (!hasPermission()) throw SecurityException(context.getString(R.string.status_permission_required))
         if (!Settings.Global.putString(
                 context.contentResolver, Settings.Global.HTTP_PROXY, endpoint?.toString() ?: ":0"
             )) {
-            throw IOException("Could not save the system proxy")
+            throw IOException(context.getString(R.string.msg_save_system_proxy_failed))
         }
         awaitApplied(endpoint).getOrThrow()
     }
@@ -39,6 +39,6 @@ class ProxyRepository(private val context: Context) {
             if (current() == endpoint) return@runCatching
             Thread.sleep(50)
         } while (SystemClock.elapsedRealtime() < deadline)
-        throw IOException("System did not apply the proxy. Try again.")
+        throw IOException(context.getString(R.string.msg_proxy_not_applied))
     }
 }

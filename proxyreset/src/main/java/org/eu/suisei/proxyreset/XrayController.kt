@@ -7,7 +7,7 @@ import java.io.IOException
  * Root mode: controls Xray and the proxy together, like Honoka's Xray switch.
  * Every call runs su; call off the main thread.
  */
-class XrayController(context: Context, private val proxies: ProxyRepository) {
+class XrayController(private val context: Context, private val proxies: ProxyRepository) {
 
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -39,9 +39,9 @@ class XrayController(context: Context, private val proxies: ProxyRepository) {
         val endpoint = ProxyEndpoint.parse(target)
         val state = status(endpoint?.toString() ?: target)
         val result = when {
-            state == null -> Result.failure(IllegalStateException("Root unavailable"))
+            state == null -> Result.failure(IllegalStateException(context.getString(R.string.msg_root_unavailable)))
             state == XrayState.ON -> turnOff()
-            endpoint == null -> Result.failure(IllegalArgumentException("Enter a valid host:port (port 1–65535)"))
+            endpoint == null -> Result.failure(IllegalArgumentException(context.getString(R.string.msg_invalid_address)))
             else -> turnOn(endpoint)
         }
         return Toggle(state, result)
@@ -60,13 +60,21 @@ class XrayController(context: Context, private val proxies: ProxyRepository) {
         val r = RootShell.run(script)
         if (r.isSuccess) return Result.success(Unit)
         val message = when {
-            r.stderr == "timeout" -> "Timed out"
-            r.exitCode == RootShell.NOT_RUN -> "Root unavailable"
-            else -> (r.stdout.lineSequence().lastOrNull { it.isNotBlank() }
-                ?: r.stderr.lineSequence().firstOrNull { it.isNotBlank() }
-                ?: "Command failed (exit ${r.exitCode})").trim()
+            r.stderr == "timeout" -> context.getString(R.string.msg_timed_out)
+            r.exitCode == RootShell.NOT_RUN -> context.getString(R.string.msg_root_unavailable)
+            else -> XrayScripts.parseError(r.stdout)?.let { context.getString(messageOf(it)) }
+                ?: (r.stdout.lineSequence().lastOrNull { it.isNotBlank() }
+                    ?: r.stderr.lineSequence().firstOrNull { it.isNotBlank() }
+                    ?: context.getString(R.string.msg_command_failed, r.exitCode)).trim()
         }
         return Result.failure(IOException(message))
+    }
+
+    private fun messageOf(e: ScriptError): Int = when (e) {
+        ScriptError.NOT_STARTED -> R.string.msg_xray_not_started
+        ScriptError.EXITED -> R.string.msg_xray_exited
+        ScriptError.PROXY_NOT_SET -> R.string.msg_proxy_set_failed
+        ScriptError.NOT_STOPPED -> R.string.msg_xray_not_stopped
     }
 
     private companion object {

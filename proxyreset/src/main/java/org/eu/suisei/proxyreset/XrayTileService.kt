@@ -97,8 +97,9 @@ class XrayTileService : TileService() {
         tile.icon = Icon.createWithResource(this, R.drawable.ic_xray)
         tile.label = getString(R.string.tile_label)
         tile.state = if (status.active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.subtitle = status.subtitle
-        tile.stateDescription = status.subtitle
+        val text = getString(status.subtitle)
+        tile.subtitle = text
+        tile.stateDescription = text
         tile.updateTile()
     }
 

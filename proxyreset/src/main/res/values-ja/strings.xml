@@ -1,0 +1,68 @@
+<resources>
+    <!-- Home -->
+    <string name="nav_home">ホーム</string>
+    <string name="nav_settings">設定</string>
+    <string name="status_checking_root">root を確認中…</string>
+    <string name="status_permission_required">権限が必要です</string>
+    <string name="status_applying">適用中…</string>
+    <string name="status_connected">接続中</string>
+    <string name="status_not_connected">未接続</string>
+    <string name="status_error_01">エラー (01)</string>
+    <string name="status_error_10">エラー (10)</string>
+    <string name="status_permission_denied">権限がありません</string>
+    <string name="proxy_sheet_title">プロキシ</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_save">保存</string>
+    <string name="power_connect">プロキシに接続</string>
+    <string name="power_disconnect">プロキシを切断</string>
+
+    <!-- Messages -->
+    <string name="msg_proxy_reset_no_root">プロキシをリセットしました。Xray の起動には root が必要です。</string>
+    <string name="msg_failed">失敗しました</string>
+    <string name="msg_invalid_address">正しい「ホスト:ポート」を入力してください（ポートは 1〜65535）</string>
+    <string name="msg_apply_failed">プロキシを適用できませんでした</string>
+    <string name="msg_save_address_failed">プロキシのアドレスを保存できませんでした</string>
+    <string name="msg_root_unavailable">root を使えません</string>
+    <string name="msg_timed_out">時間切れになりました</string>
+    <string name="msg_command_failed">コマンドが失敗しました（終了コード %1$d）</string>
+    <string name="msg_save_system_proxy_failed">システムのプロキシを保存できませんでした</string>
+    <string name="msg_proxy_not_applied">システムにプロキシが反映されませんでした。もう一度お試しください。</string>
+    <string name="msg_xray_not_started">Xray が起動しませんでした</string>
+    <string name="msg_xray_exited">Xray が起動直後に終了しました</string>
+    <string name="msg_proxy_set_failed">プロキシを設定できませんでした</string>
+    <string name="msg_xray_not_stopped">Xray が停止しませんでした</string>
+
+    <!-- Settings -->
+    <string name="settings_title">設定</string>
+    <string name="section_root">root</string>
+    <string name="root_available">使用できます。スイッチで Xray を起動・停止し、プロキシを設定します。</string>
+    <string name="root_unavailable">使用できません。スイッチはプロキシをデフォルトに戻すだけです。Xray の起動とプロキシの設定には root が必要です。</string>
+    <string name="root_checking">確認中…</string>
+    <string name="action_recheck">再確認</string>
+    <string name="section_xray">Xray（root）</string>
+    <string name="field_start">起動コマンド</string>
+    <string name="field_start_help">プロセスをバックグラウンドで動かしたまま終わるコマンドにしてください</string>
+    <string name="field_stop">停止コマンド（任意）</string>
+    <string name="field_stop_help">最初に実行し、その後プロセスを SIGTERM、止まらなければ SIGKILL で停止します</string>
+    <string name="field_state">状態判定コマンド（任意）</string>
+    <string name="field_state_help">終了コード 0 で接続中とみなします。空欄のときは、プロキシが設定されていてプロセスが動いていれば接続中です</string>
+    <string name="field_process">プロセス名</string>
+    <string name="field_process_help">プロセスの確認、起動待ち、停止に使います</string>
+    <string name="field_process_invalid">英数字と . _ - のみ使えます</string>
+    <string name="action_defaults">初期値に戻す</string>
+    <string name="msg_saved">保存しました</string>
+    <string name="msg_save_failed">保存できませんでした</string>
+    <string name="section_boot">起動時</string>
+    <string name="boot_reset">起動時にプロキシをリセット</string>
+    <string name="boot_reset_summary">端末の起動時に http_proxy を消去します。root の有無に関係なく動作します（WRITE_SECURE_SETTINGS が必要です）。</string>
+    <string name="section_permission">権限</string>
+    <string name="permission_granted">WRITE_SECURE_SETTINGS: 許可済み</string>
+    <string name="permission_not_granted">WRITE_SECURE_SETTINGS: 未許可</string>
+    <string name="permission_help">起動時のリセットと、root がないときのスイッチに必要です。許可済みの ADB シェルから次のコマンドで許可してください:</string>
+
+    <!-- Quick Settings tile -->
+    <string name="tile_label">プロキシ</string>
+    <string name="tile_on">オン</string>
+    <string name="tile_off">オフ</string>
+    <string name="tile_error">エラー</string>
+</resources>

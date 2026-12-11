@@ -5,10 +5,10 @@ import org.junit.Test
 
 class TileStatusTest {
     @Test fun rootStatesMapToTileTexts() {
-        assertEquals("On", TileStatus.of(XrayState.ON).subtitle)
-        assertEquals("Off", TileStatus.of(XrayState.OFF).subtitle)
-        assertEquals("Error", TileStatus.of(XrayState.EXITED).subtitle)
-        assertEquals("Error", TileStatus.of(XrayState.PROXY_OFF).subtitle)
+        assertEquals(TileStatus.ON, TileStatus.of(XrayState.ON))
+        assertEquals(TileStatus.OFF, TileStatus.of(XrayState.OFF))
+        assertEquals(TileStatus.ERROR, TileStatus.of(XrayState.EXITED))
+        assertEquals(TileStatus.ERROR, TileStatus.of(XrayState.PROXY_OFF))
     }
 
     @Test fun withoutRoot() {

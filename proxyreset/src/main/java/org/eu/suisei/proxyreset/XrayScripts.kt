@@ -21,6 +21,14 @@ data class XrayConfig(
     }
 }
 
+/** Why a root script failed; the script prints `ERR=<code>` and the app shows it in its own language. */
+enum class ScriptError(val code: String) {
+    NOT_STARTED("not_started"),
+    EXITED("exited"),
+    PROXY_NOT_SET("proxy_not_set"),
+    NOT_STOPPED("not_stopped"),
+}
+
 /** What the root status check found. */
 enum class XrayState {
     /** Proxy set to the target and the process running (or the custom state command succeeded). */
@@ -69,17 +77,24 @@ object XrayScripts {
 
     private const val CLEAR_PROXY = "settings put global http_proxy :0"
 
+    private fun fail(e: ScriptError) = "echo \"ERR=${e.code}\"; exit 1"
+
+    /** The error a failed script reported, if it printed one. */
+    fun parseError(output: String): ScriptError? = output.lineSequence()
+        .lastOrNull { it.startsWith("ERR=") }
+        ?.let { line -> ScriptError.entries.firstOrNull { it.code == line.removePrefix("ERR=").trim() } }
+
     /** Restarts Xray and sets the proxy; success means the process is still alive after a grace period. */
     fun on(c: XrayConfig, proxy: String): String {
         val px = quote(proxy)
         return """
             |${stop(c)}
             |${group(c.startCommand)}
-            |${waitUntil(up(c), 30)} || { $CLEAR_PROXY; echo "Xray did not start"; exit 1; }
+            |${waitUntil(up(c), 30)} || { $CLEAR_PROXY; ${fail(ScriptError.NOT_STARTED)}; }
             |sleep 1
-            |${up(c)} || { $CLEAR_PROXY; echo "Xray exited right after start"; exit 1; }
+            |${up(c)} || { $CLEAR_PROXY; ${fail(ScriptError.EXITED)}; }
             |settings put global http_proxy $px
-            |[ "${'$'}(settings get global http_proxy)" = $px ] || { echo "Could not set the proxy"; exit 1; }
+            |[ "${'$'}(settings get global http_proxy)" = $px ] || { ${fail(ScriptError.PROXY_NOT_SET)}; }
         """.trimMargin()
     }
 
@@ -87,7 +102,7 @@ object XrayScripts {
     fun off(c: XrayConfig): String = """
         |$CLEAR_PROXY
         |${stop(c)}
-        |${down(c)} || { echo "Xray did not stop"; exit 1; }
+        |${down(c)} || { ${fail(ScriptError.NOT_STOPPED)}; }
     """.trimMargin()
 
     /** Sets only the proxy (changing the address while connected). */
@@ -95,7 +110,7 @@ object XrayScripts {
         val px = quote(proxy)
         return """
             |settings put global http_proxy $px
-            |[ "${'$'}(settings get global http_proxy)" = $px ] || { echo "Could not set the proxy"; exit 1; }
+            |[ "${'$'}(settings get global http_proxy)" = $px ] || { ${fail(ScriptError.PROXY_NOT_SET)}; }
         """.trimMargin()
     }
 

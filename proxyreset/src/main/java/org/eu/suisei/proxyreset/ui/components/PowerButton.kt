@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.eu.suisei.proxyreset.R
 
@@ -44,7 +45,7 @@ fun PowerButton(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     painter = painterResource(R.drawable.ic_power),
-                    contentDescription = if (isConnected) "Disconnect proxy" else "Connect proxy",
+                    contentDescription = stringResource(if (isConnected) R.string.power_disconnect else R.string.power_connect),
                     tint = if (isConnected) Color.White else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(44.dp)
                 )

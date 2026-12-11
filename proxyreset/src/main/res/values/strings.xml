@@ -1,4 +1,70 @@
 <resources>
-    <string name="app_name">Anywhere</string>
-    <string name="tile_label" translatable="false">Proxy</string>
+    <string name="app_name" translatable="false">Anywhere</string>
+
+    <!-- Home -->
+    <string name="nav_home">Home</string>
+    <string name="nav_settings">Settings</string>
+    <string name="status_checking_root">Checking root…</string>
+    <string name="status_permission_required">Permission required</string>
+    <string name="status_applying">Applying…</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_not_connected">Not Connected</string>
+    <string name="status_error_01">Error (01)</string>
+    <string name="status_error_10">Error (10)</string>
+    <string name="status_permission_denied">Permission denied</string>
+    <string name="proxy_sheet_title">Proxy</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="power_connect">Connect proxy</string>
+    <string name="power_disconnect">Disconnect proxy</string>
+
+    <!-- Messages -->
+    <string name="msg_proxy_reset_no_root">Proxy reset. Starting Xray needs root.</string>
+    <string name="msg_failed">Failed</string>
+    <string name="msg_invalid_address">Enter a valid host:port (port 1–65535)</string>
+    <string name="msg_apply_failed">Could not apply the proxy</string>
+    <string name="msg_save_address_failed">Could not save the proxy address</string>
+    <string name="msg_root_unavailable">Root unavailable</string>
+    <string name="msg_timed_out">Timed out</string>
+    <string name="msg_command_failed">Command failed (exit %1$d)</string>
+    <string name="msg_save_system_proxy_failed">Could not save the system proxy</string>
+    <string name="msg_proxy_not_applied">System did not apply the proxy. Try again.</string>
+    <string name="msg_xray_not_started">Xray did not start</string>
+    <string name="msg_xray_exited">Xray exited right after start</string>
+    <string name="msg_proxy_set_failed">Could not set the proxy</string>
+    <string name="msg_xray_not_stopped">Xray did not stop</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="section_root">Root</string>
+    <string name="root_available">Available. The switch starts and stops Xray and sets the proxy.</string>
+    <string name="root_unavailable">Not available. The switch only resets the proxy to the default; Xray and setting a proxy need root.</string>
+    <string name="root_checking">Checking…</string>
+    <string name="action_recheck">Recheck</string>
+    <string name="section_xray">Xray (root)</string>
+    <string name="field_start">Start command</string>
+    <string name="field_start_help">Must leave the process running in the background</string>
+    <string name="field_stop">Stop command (optional)</string>
+    <string name="field_stop_help">Runs first; the process is then stopped with SIGTERM, then SIGKILL</string>
+    <string name="field_state">State command (optional)</string>
+    <string name="field_state_help">Exit code 0 means connected. Empty: connected when the proxy is set and the process is running</string>
+    <string name="field_process">Process name</string>
+    <string name="field_process_help">Used to check, wait for and stop the process</string>
+    <string name="field_process_invalid">Letters, digits, . _ - only</string>
+    <string name="action_defaults">Defaults</string>
+    <string name="msg_saved">Saved</string>
+    <string name="msg_save_failed">Could not save</string>
+    <string name="section_boot">Boot</string>
+    <string name="boot_reset">Reset proxy on boot</string>
+    <string name="boot_reset_summary">Clears http_proxy when the device starts, with or without root (needs WRITE_SECURE_SETTINGS).</string>
+    <string name="section_permission">Permission</string>
+    <string name="permission_granted">WRITE_SECURE_SETTINGS: granted</string>
+    <string name="permission_not_granted">WRITE_SECURE_SETTINGS: not granted</string>
+    <string name="permission_help">Needed for the boot reset and for the switch without root. Grant it from an authorized ADB shell:</string>
+
+    <!-- Quick Settings tile -->
+    <string name="tile_label">Proxy</string>
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_error">Error</string>
 </resources>

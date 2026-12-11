@@ -25,6 +25,10 @@ adb shell pm grant org.eu.suisei.proxyreset android.permission.WRITE_SECURE_SETT
 
 Without that permission (and without root), proxy controls remain disabled. Boot-time behavior depends on Android delivering the boot-completed broadcast.
 
+## Languages
+
+The app follows the device language: English and Japanese. The home screen, Settings, messages and the Quick Settings tile are all translated (for example the tile shows オン / オフ / エラー in Japanese).
+
 ## Switch behavior
 
 The app checks for root (`su` granting uid 0) when it starts; **Settings → Root → Recheck** checks again.

@@ -43,4 +43,15 @@ class XrayScriptsTest {
         assertTrue(script.contains("settings put global http_proxy '127.0.0.1:2080'"))
         assertTrue(script.contains("= '127.0.0.1:2080' ]"))
     }
+
+    @Test fun failuresAreReportedAsCodes() {
+        val on = XrayScripts.on(XrayConfig(), target)
+        assertTrue(on.contains("echo \"ERR=not_started\"; exit 1"))
+        assertTrue(on.contains("echo \"ERR=exited\"; exit 1"))
+        assertTrue(on.contains("echo \"ERR=proxy_not_set\"; exit 1"))
+        assertTrue(XrayScripts.off(XrayConfig()).contains("echo \"ERR=not_stopped\"; exit 1"))
+        assertEquals(ScriptError.EXITED, XrayScripts.parseError("some output\nERR=exited\n"))
+        assertNull(XrayScripts.parseError("ERR=unknown\n"))
+        assertNull(XrayScripts.parseError("Permission denied\n"))
+    }
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -190,7 +191,7 @@ class MainActivity : ComponentActivity() {
                 // setting a proxy need root.
                 if (!hasPermission) return
                 writeProxy(null) { error ->
-                    Toast.makeText(this, error ?: "Proxy reset. Starting Xray needs root.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, error ?: getString(R.string.msg_proxy_reset_no_root), Toast.LENGTH_LONG).show()
                 }
             }
             null -> Unit
@@ -207,7 +208,7 @@ class MainActivity : ComponentActivity() {
             uiHandler.post {
                 if (isDestroyed) return@post
                 busy = false
-                toggle.result.exceptionOrNull()?.let { Toast.makeText(this, it.message ?: "Failed", Toast.LENGTH_LONG).show() }
+                toggle.result.exceptionOrNull()?.let { Toast.makeText(this, it.message ?: getString(R.string.msg_failed), Toast.LENGTH_LONG).show() }
                 if (state == null) root = false
                 refreshState()
             }
@@ -218,12 +219,12 @@ class MainActivity : ComponentActivity() {
         if (busy) return
         refreshState()
         if (!canControl) {
-            onResult("Permission required")
+            onResult(getString(R.string.status_permission_required))
             return
         }
         val endpoint = ProxyEndpoint.parse(input)
         if (endpoint == null) {
-            onResult("Enter a valid host:port (port 1–65535)")
+            onResult(getString(R.string.msg_invalid_address))
             return
         }
         if (root == true && isConnected) {
@@ -237,8 +238,8 @@ class MainActivity : ComponentActivity() {
                     val saved = result.isSuccess && prefs.edit().putString("target_proxy", endpoint.toString()).commit()
                     refreshState()
                     onResult(when {
-                        result.isFailure -> result.exceptionOrNull()?.message ?: "Could not apply the proxy"
-                        !saved -> "Could not save the proxy address"
+                        result.isFailure -> result.exceptionOrNull()?.message ?: getString(R.string.msg_apply_failed)
+                        !saved -> getString(R.string.msg_save_address_failed)
                         else -> null
                     })
                 }
@@ -247,7 +248,7 @@ class MainActivity : ComponentActivity() {
             targetProxy = endpoint.toString()
             onResult(null)
         } else {
-            onResult("Could not save the proxy address")
+            onResult(getString(R.string.msg_save_address_failed))
         }
     }
 
@@ -262,8 +263,8 @@ class MainActivity : ComponentActivity() {
                     prefs.edit().putString("target_proxy", endpoint.toString()).commit())
                 refreshState()
                 onResult(when {
-                    result.isFailure -> result.exceptionOrNull()?.message ?: "Could not apply the proxy"
-                    !saved -> "Could not save the proxy address"
+                    result.isFailure -> result.exceptionOrNull()?.message ?: getString(R.string.msg_apply_failed)
+                    !saved -> getString(R.string.msg_save_address_failed)
                     else -> null
                 })
             }
@@ -280,13 +281,13 @@ class MainActivity : ComponentActivity() {
                         selected = tab == 0,
                         onClick = { tab = 0 },
                         icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                        label = { Text("Home") },
+                        label = { Text(stringResource(R.string.nav_home)) },
                     )
                     NavigationBarItem(
                         selected = tab == 1,
                         onClick = { tab = 1 },
                         icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                        label = { Text("Settings") },
+                        label = { Text(stringResource(R.string.nav_settings)) },
                     )
                 }
             },
@@ -372,7 +373,7 @@ class MainActivity : ComponentActivity() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Anywhere",
+                        text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Medium,
                             fontSize = 22.sp
@@ -394,22 +395,24 @@ class MainActivity : ComponentActivity() {
 
                 // Status Text
                 Text(
-                    text = when {
-                        root == null -> "Checking root…"
-                        !canControl -> "Permission required"
-                        busy -> "Applying…"
-                        isConnected -> "Connected"
-                        root == true && xrayState == XrayState.EXITED -> "Error (01)"
-                        root == true && xrayState == XrayState.PROXY_OFF -> "Error (10)"
-                        else -> "Not Connected"
-                    },
+                    text = stringResource(
+                        when {
+                            root == null -> R.string.status_checking_root
+                            !canControl -> R.string.status_permission_required
+                            busy -> R.string.status_applying
+                            isConnected -> R.string.status_connected
+                            root == true && xrayState == XrayState.EXITED -> R.string.status_error_01
+                            root == true && xrayState == XrayState.PROXY_OFF -> R.string.status_error_10
+                            else -> R.string.status_not_connected
+                        }
+                    ),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = if (isConnected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (root == false && canControl) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Permission denied",
+                        text = stringResource(R.string.status_permission_denied),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isConnected) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -479,7 +482,7 @@ class MainActivity : ComponentActivity() {
                             .padding(bottom = 36.dp)
                     ) {
                         Text(
-                            text = "Proxy",
+                            text = stringResource(R.string.proxy_sheet_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             modifier = Modifier.padding(bottom = 16.dp)
                         )
@@ -508,7 +511,7 @@ class MainActivity : ComponentActivity() {
                                     .weight(1f)
                                     .height(48.dp)
                             ) {
-                                Text("Cancel")
+                                Text(stringResource(R.string.action_cancel))
                             }
 
                             Button(
@@ -524,7 +527,7 @@ class MainActivity : ComponentActivity() {
                                     .weight(1f)
                                     .height(48.dp)
                             ) {
-                                Text("Save")
+                                Text(stringResource(R.string.action_save))
                             }
                         }
                     }

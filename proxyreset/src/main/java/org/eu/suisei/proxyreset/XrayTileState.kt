@@ -5,14 +5,15 @@ import android.content.Context
 import android.os.SystemClock
 import android.service.quicksettings.TileService
 import android.util.AtomicFile
+import androidx.annotation.StringRes
 import java.io.File
 
 /** The only three things the Quick Settings tile shows: its subtitle and whether it is lit. */
-enum class TileStatus(val subtitle: String, val active: Boolean) {
-    ON("On", true),
-    OFF("Off", false),
+enum class TileStatus(@StringRes val subtitle: Int, val active: Boolean) {
+    ON(R.string.tile_on, true),
+    OFF(R.string.tile_off, false),
     /** Half set (Xray exited or proxy off), a failed tap, or no way to act. */
-    ERROR("Error", false);
+    ERROR(R.string.tile_error, false);
 
     companion object {
         fun of(state: XrayState): TileStatus = when (state) {

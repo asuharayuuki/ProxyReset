@@ -30,9 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.eu.suisei.proxyreset.R
 import org.eu.suisei.proxyreset.XrayConfig
 
 private const val GRANT_COMMAND =
@@ -53,7 +55,7 @@ fun SettingsScreen(
     var stop by remember(config) { mutableStateOf(config.stopCommand) }
     var state by remember(config) { mutableStateOf(config.stateCommand) }
     var process by remember(config) { mutableStateOf(config.processName) }
-    var saveMessage by remember(config) { mutableStateOf<String?>(null) }
+    var saveMessage by remember(config) { mutableStateOf<Int?>(null) }
     val edited = XrayConfig(start, stop, state, process)
     val processValid = XrayConfig.isValidProcessName(process)
     val mono = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
@@ -68,32 +70,33 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            "Settings",
+            stringResource(R.string.settings_title),
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
         )
 
-        Section("Root") {
+        Section(stringResource(R.string.section_root)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    when (root) {
-                        true -> "Available. The switch starts and stops Xray and sets the proxy."
-                        false -> "Not available. The switch only resets the proxy to the default; " +
-                            "Xray and setting a proxy need root."
-                        null -> "Checking…"
-                    },
+                    stringResource(
+                        when (root) {
+                            true -> R.string.root_available
+                            false -> R.string.root_unavailable
+                            null -> R.string.root_checking
+                        }
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onRecheckRoot, enabled = enabled && root != null) { Text("Recheck") }
+                TextButton(onClick = onRecheckRoot, enabled = enabled && root != null) { Text(stringResource(R.string.action_recheck)) }
             }
         }
 
-        Section("Xray (root)") {
+        Section(stringResource(R.string.section_xray)) {
             OutlinedTextField(
                 value = start,
                 onValueChange = { start = it },
-                label = { Text("Start command") },
-                supportingText = { Text("Must leave the process running in the background") },
+                label = { Text(stringResource(R.string.field_start)) },
+                supportingText = { Text(stringResource(R.string.field_start_help)) },
                 textStyle = mono,
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
@@ -101,17 +104,17 @@ fun SettingsScreen(
             OutlinedTextField(
                 value = stop,
                 onValueChange = { stop = it },
-                label = { Text("Stop command (optional)") },
-                supportingText = { Text("Runs first; the process is then stopped with SIGTERM, then SIGKILL") },
+                label = { Text(stringResource(R.string.field_stop)) },
+                supportingText = { Text(stringResource(R.string.field_stop_help)) },
                 textStyle = mono,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = state,
                 onValueChange = { state = it },
-                label = { Text("State command (optional)") },
+                label = { Text(stringResource(R.string.field_state)) },
                 supportingText = {
-                    Text("Exit code 0 means connected. Empty: connected when the proxy is set and the process is running")
+                    Text(stringResource(R.string.field_state_help))
                 },
                 textStyle = mono,
                 modifier = Modifier.fillMaxWidth(),
@@ -119,10 +122,10 @@ fun SettingsScreen(
             OutlinedTextField(
                 value = process,
                 onValueChange = { process = it },
-                label = { Text("Process name") },
+                label = { Text(stringResource(R.string.field_process)) },
                 isError = !processValid,
                 supportingText = {
-                    Text(if (processValid) "Used to check, wait for and stop the process" else "Letters, digits, . _ - only")
+                    Text(stringResource(if (processValid) R.string.field_process_help else R.string.field_process_invalid))
                 },
                 singleLine = true,
                 textStyle = mono,
@@ -135,28 +138,28 @@ fun SettingsScreen(
                         start = d.startCommand; stop = d.stopCommand; state = d.stateCommand; process = d.processName
                     },
                     enabled = enabled,
-                ) { Text("Defaults") }
+                ) { Text(stringResource(R.string.action_defaults)) }
                 Spacer(Modifier.weight(1f))
                 saveMessage?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                 }
                 Button(
-                    onClick = { saveMessage = if (onSaveConfig(edited)) "Saved" else "Could not save" },
+                    onClick = { saveMessage = if (onSaveConfig(edited)) R.string.msg_saved else R.string.msg_save_failed },
                     enabled = enabled && processValid && edited != config && start.isNotBlank(),
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.action_save)) }
             }
         }
 
-        Section("Boot") {
+        Section(stringResource(R.string.section_boot)) {
             Row(
                 Modifier.fillMaxWidth().clickable { onBootResetChange(!bootReset) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Reset proxy on boot", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.boot_reset), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Clears http_proxy when the device starts, with or without root (needs WRITE_SECURE_SETTINGS).",
+                        stringResource(R.string.boot_reset_summary),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -166,13 +169,13 @@ fun SettingsScreen(
             }
         }
 
-        Section("Permission") {
+        Section(stringResource(R.string.section_permission)) {
             Text(
-                "WRITE_SECURE_SETTINGS: " + if (hasPermission) "granted" else "not granted",
+                stringResource(if (hasPermission) R.string.permission_granted else R.string.permission_not_granted),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "Needed for the boot reset and for the switch without root. Grant it from an authorized ADB shell:",
+                stringResource(R.string.permission_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
