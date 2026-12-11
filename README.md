@@ -51,7 +51,7 @@ The **Proxy** tile does the same as the power switch: with root it toggles Xray 
 | Off | Xray stopped, proxy off | No proxy set | dim |
 | Error | Xray exited with the proxy still set, Xray running with the proxy off, or the last tap failed | No `WRITE_SECURE_SETTINGS`, or the reset failed | dim |
 
-While a tap is being carried out, the tile keeps what it showed until the result is known. From Error, a tap turns Xray on.
+While a tap is being carried out, the tile keeps what it showed until the result is known. Long-press the tile to open the app. From Error, a tap turns Xray on.
 
 The tile never runs in the background. It is an *active* tile, so Android binds it only when it is tapped or when the app asks it to re-render after the app has seen the state change; opening the Quick Settings panel alone does nothing. It runs in its own `:tile` process, which exits once Android has unbound the tile and no tap is still being carried out. Because nothing polls, a change made elsewhere (for example the boot reset, or `adb`) shows on the tile only after the next tap or the next time the app is opened. A tap always checks the real state first.
 
